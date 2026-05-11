@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficIND — Predictive Congestion Forecasting System</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+/* ── DESIGN: Deep Slate Navy + Warm Amber Gold — Professional Traffic Command Centre ── */
+:root{
+  --bg:#0b0f1a;--bg2:#111827;--card:#161d2e;--card2:#1e2740;--border:#263354;
+  --gold:#e8a427;--gold2:#f5c060;--gold-dim:rgba(232,164,39,.12);
+  --red:#ef4444;--red2:#ef4444;--red-dim:rgba(239,68,68,.12);
+  --green:#22c55e;--green2:#22c55e;--green-dim:rgba(34,197,94,.12);
+  --yellow:#eab308;--yellow2:#eab308;--yellow-dim:rgba(234,179,8,.12);
+  --sky:#60a5fa;--sky-dim:rgba(96,165,250,.1);
+  --muted:#4a8fa8;--muted-dim:rgba(74,143,168,.1);
+  --text:#e8edf8;--text2:#8fa3c4;--text3:#6b8ab0;
+  --font:'DM Sans',sans-serif;--font-head:'DM Serif Display',serif;--r:10px;
+  --shadow:0 4px 24px rgba(0,0,0,.45);--shadow-lg:0 8px 40px rgba(0,0,0,.6);
+  --topbar-bg:rgba(11,15,26,.92);
+}
+.light{
+  --bg:#f4f6fb;--bg2:#e8edf5;--card:#ffffff;--card2:#f0f4f9;--border:#c8d5e8;
+  --gold:#b8720e;--gold2:#8f5509;--gold-dim:rgba(184,114,14,.1);
+  --red:#ef4444;--red2:#ef4444;--red-dim:rgba(239,68,68,.1);
+  --green:#22c55e;--green2:#22c55e;--green-dim:rgba(34,197,94,.08);
+  --yellow:#eab308;--yellow2:#eab308;--yellow-dim:rgba(234,179,8,.08);
+  --sky:#1d4ed8;--sky-dim:rgba(29,78,216,.08);
+  --muted:#0e6b85;--muted-dim:rgba(14,107,133,.08);
+  --text:#0d1b2e;--text2:#2d4a6a;--text3:#4a6585;
+  --shadow:0 4px 24px rgba(0,0,0,.10);--shadow-lg:0 8px 40px rgba(0,0,0,.15);
+  --topbar-bg:rgba(255,255,255,.95);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;transition:background .3s,color .3s;font-size:14px;line-height:1.5;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--gold);}
+
+/* ── TOPBAR ── */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:1000;background:var(--topbar-bg);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);height:62px;display:flex;align-items:center;gap:12px;padding:0 16px;}
+#hamburger{background:none;border:none;cursor:pointer;padding:6px;display:flex;flex-direction:column;gap:5px;flex-shrink:0;}
+#hamburger span{display:block;width:22px;height:2px;background:var(--gold);border-radius:2px;transition:.3s;}
+#logo{font-family:var(--font-head);font-size:22px;color:var(--gold);letter-spacing:2px;flex-shrink:0;font-weight:700;white-space:nowrap;line-height:1.1;}
+#logo small{color:var(--text3);font-size:9px;display:block;letter-spacing:1.5px;font-weight:400;font-family:var(--font);text-transform:uppercase;}
+#search-wrap{flex:1;position:relative;max-width:480px;}
+#search-input{width:100%;height:38px;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:13px;padding:0 72px 0 14px;outline:none;transition:border .2s,box-shadow .2s;}
+#search-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
+#search-input::placeholder{color:var(--text3);}
+#search-btn-inner{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:var(--gold);color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);letter-spacing:.5px;transition:background .2s;}
+#search-btn-inner:hover{background:var(--gold2);}
+#search-dropdown{position:absolute;top:46px;left:0;right:0;background:var(--card);border:1px solid var(--border);border-radius:10px;display:none;z-index:2000;max-height:370px;overflow-y:auto;box-shadow:var(--shadow-lg);}
+#search-dropdown.visible{display:block;}
+.sd-cat{padding:8px 14px 4px;font-size:10px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:1.5px;}
+.sd-item{padding:10px 14px;font-size:13px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);transition:.12s;}
+.sd-item:last-child{border-bottom:none;}
+.sd-item:hover{background:var(--card2);}
+.sd-item-info{flex:1;min-width:0;}
+.sd-item-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sd-item-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+.sd-item-right{flex-shrink:0;text-align:right;}
+.sd-empty{padding:16px 14px;color:var(--text3);font-size:13px;}
+.filter-grp{display:flex;gap:6px;flex-shrink:0;}
+.fsel{background:var(--card2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:12px;padding:5px 8px;border-radius:7px;cursor:pointer;outline:none;transition:border .2s;}
+.fsel:focus{border-color:var(--gold);}
+#clear-btn{background:none;border:1px solid var(--border);color:var(--text2);font-size:12px;padding:5px 10px;border-radius:7px;cursor:pointer;font-family:var(--font);transition:.2s;}
+#clear-btn:hover{border-color:var(--gold);color:var(--gold);}
+#tbr{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+#admin-btn{background:none;border:1px solid var(--border);color:var(--text2);font-size:12px;padding:5px 11px;border-radius:7px;cursor:pointer;font-family:var(--font);transition:.2s;text-decoration:none;}
+#admin-btn:hover{border-color:var(--gold);color:var(--gold);}
+#mode-btn{background:none;border:1px solid var(--border);border-radius:16px;padding:4px 12px;cursor:pointer;font-size:12px;font-family:var(--font);transition:.2s;color:var(--text2);}
+#mode-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ── LAYOUT ── */
+#layout{display:flex;padding-top:62px;min-height:100vh;}
+#sidebar{position:fixed;left:-300px;top:62px;bottom:0;width:300px;background:var(--bg2);border-right:1px solid var(--border);z-index:900;transition:left .3s ease;overflow-y:auto;}
+#sidebar.open{left:0;}
+.sb-overlay{position:fixed;inset:0;top:62px;background:rgba(0,0,0,.55);z-index:850;display:none;}
+.sb-overlay.visible{display:block;}
+.sb-hdr{padding:18px 18px 12px;border-bottom:1px solid var(--border);}
+.sb-hdr h3{font-family:var(--font-head);font-size:15px;color:var(--gold);letter-spacing:2px;font-weight:700;text-transform:uppercase;}
+.sb-hdr p{font-size:11px;color:var(--text3);margin-top:3px;}
+.nav-item{display:flex;align-items:center;padding:12px 18px;cursor:pointer;transition:.16s;border-left:3px solid transparent;color:var(--text2);font-size:13px;gap:10px;}
+.nav-item:hover{background:var(--card);color:var(--text);border-left-color:var(--gold);}
+#main{flex:1;padding:24px 20px 48px;max-width:1320px;margin:0 auto;width:100%;}
+
+/* ── SECTION HEADERS ── */
+.sec-title{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:1px;color:var(--text);display:inline-flex;align-items:center;gap:10px;margin-bottom:4px;}
+.sec-title::before{content:'';display:inline-block;width:4px;height:22px;background:var(--gold);border-radius:2px;}
+.sec-sub{font-size:12px;color:var(--text2);margin-bottom:16px;padding-left:14px;}
+.sec-div{border:none;border-top:1px solid var(--border);margin:32px 0;}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px;}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;}
+.kpi-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--border);}
+.kpi-card.ka::after{background:linear-gradient(90deg,var(--gold),var(--gold2));}
+.kpi-card.kr::after{background:linear-gradient(90deg,var(--red),var(--red2));}
+.kpi-card.kg::after{background:linear-gradient(90deg,var(--green),var(--green2));}
+.kpi-card.kb::after{background:linear-gradient(90deg,var(--sky),#93c5fd);}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+.kpi-lbl{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.kpi-val{font-family:var(--font-head);font-size:32px;font-weight:700;margin-top:4px;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px;}
+
+/* ── TICKER ── */
+#alerts-ticker{background:var(--card2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);height:36px;overflow:hidden;position:relative;margin-bottom:24px;}
+.ticker-label{position:absolute;left:0;top:0;bottom:0;background:var(--red);color:#fff;font-weight:700;font-size:9px;padding:0 12px;display:flex;align-items:center;letter-spacing:2px;z-index:2;white-space:nowrap;text-transform:uppercase;font-family:var(--font-head);}
+.ticker-track{display:flex;align-items:center;height:100%;padding-left:90px;white-space:nowrap;animation:ticker 42s linear infinite;}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-item{display:inline-flex;align-items:center;gap:6px;margin-right:36px;font-size:12px;color:var(--text2);}
+.ticker-item b{color:var(--text);font-weight:600;}
+.ticker-sep{color:var(--border);margin-right:36px;font-size:16px;}
+
+/* ── SEARCH RESULTS ── */
+#sr-section{margin-bottom:20px;display:none;}
+#sr-section.visible{display:block;}
+.sr-hdr{font-family:var(--font-head);font-size:17px;font-weight:700;color:var(--gold);margin-bottom:12px;letter-spacing:.5px;}
+.sr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;}
+.sr-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;cursor:pointer;transition:.16s;}
+.sr-card:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:var(--shadow);}
+.sr-road{font-size:14px;font-weight:600;color:var(--text);}
+.sr-city{font-size:11px;color:var(--text3);margin-bottom:8px;}
+.sr-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.sr-stat{background:var(--card2);border-radius:6px;padding:7px;}
+.sr-slbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+.sr-sval{font-family:var(--font-head);font-size:18px;font-weight:700;color:var(--text);margin-top:2px;}
+
+/* ── TODAY / CITY CARDS ── */
+#today-sec{margin-bottom:26px;scroll-margin-top:72px;}
+.today-meta{font-size:12px;color:var(--text2);margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.city-scroll{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding-bottom:10px;width:100%;}
+.city-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:.22s;position:relative;overflow:hidden;min-height:140px;display:flex;flex-direction:column;justify-content:space-between;}
+.city-card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:var(--shadow);}
+.city-card.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-dim);}
+.city-accent{position:absolute;top:0;left:0;right:0;height:3px;}
+.city-name{font-family:var(--font-head);font-size:18px;font-weight:700;margin-top:4px;letter-spacing:.5px;}
+.city-cong{font-family:var(--font-head);font-size:36px;font-weight:700;margin:6px 0 4px;line-height:1;}
+.city-spd{font-size:11px;color:var(--text2);margin-top:auto;}
+#city-detail{display:none;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-top:16px;box-shadow:var(--shadow);}
+#city-detail.visible{display:block;}
+.cd-close{float:right;background:none;border:1px solid var(--border);color:var(--text2);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-family:var(--font);transition:.2s;}
+.cd-close:hover{border-color:var(--red);color:var(--red);}
+.cd-title{font-family:var(--font-head);font-size:24px;font-weight:700;letter-spacing:.5px;}
+.roads-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:12px;}
+.road-mini{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:11px;border-left:3px solid;cursor:pointer;transition:.14s;}
+.road-mini:hover{transform:translateX(2px);opacity:.9;}
+.road-mini-name{font-size:12px;font-weight:600;color:var(--text);}
+.road-mini-stats{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;align-items:center;}
+.rms{font-size:11px;color:var(--text2);}
+.rms span{color:var(--text);font-weight:600;}
+#city-leaflet-map{height:360px;border-radius:8px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);}
+.leaflet-popup-content-wrapper{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--border);border-radius:8px;}
+.leaflet-popup-content{font-family:var(--font);font-size:13px;line-height:1.5;}
+.leaflet-popup-tip{background:var(--card)!important;}
+.lf-popup-road{font-weight:700;font-size:14px;margin-bottom:4px;}
+.lf-popup-area{font-size:11px;color:var(--text2);margin-bottom:6px;}
+.lf-popup-stat{display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;font-family:var(--font);}
+.bh{background:var(--red-dim);color:var(--red2);border:1px solid rgba(239,68,68,.3);}
+.bm{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(234,179,8,.3);}
+.bl{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,.25);}
+
+/* ── IMDB / TOP ROADS ── */
+.imdb-sec{margin-bottom:28px;scroll-margin-top:72px;}
+.imdb-sec-hdr{font-family:var(--font-head);font-size:18px;font-weight:700;margin-bottom:12px;color:var(--text);letter-spacing:.5px;display:flex;align-items:center;gap:8px;}
+.imdb-sec-hdr::before{content:'';width:4px;height:18px;background:var(--gold);border-radius:2px;display:inline-block;}
+.scroll-wrapper{position:relative;}
+.scroll-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:10;background:var(--card);border:1px solid var(--border);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;color:var(--text2);transition:.16s;box-shadow:var(--shadow);}
+.scroll-arrow:hover{background:var(--gold);color:#0b0f1a;border-color:var(--gold);}
+.scroll-arrow.left{left:-12px;}
+.scroll-arrow.right{right:-12px;}
+.imdb-scroll{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px;scroll-behavior:smooth;}
+.imdb-scroll::-webkit-scrollbar{height:3px;}
+.imdb-card{flex-shrink:0;width:196px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:.18s;}
+.imdb-card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:var(--shadow);}
+.imdb-top{height:3px;}
+.imdb-body{padding:14px;}
+.imdb-rank{font-family:var(--font-head);font-size:34px;font-weight:700;color:var(--text3);line-height:1;margin-bottom:4px;}
+.imdb-card:nth-child(1) .imdb-rank{color:var(--gold);}
+.imdb-card:nth-child(2) .imdb-rank{color:var(--text2);}
+.imdb-card:nth-child(3) .imdb-rank{color:#c87941;}
+.imdb-road{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;line-height:1.3;}
+.imdb-city{font-size:11px;color:var(--text3);margin-bottom:8px;}
+.imdb-cong{font-family:var(--font-head);font-size:26px;font-weight:700;}
+.imdb-spd{font-size:11px;color:var(--text2);margin-top:2px;}
+
+/* ── GRAPH ── */
+.graph-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;position:relative;}
+.graph-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.graph-title{font-size:12px;color:var(--text2);font-weight:600;letter-spacing:.5px;}
+#pg-city{background:var(--card2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:12px;padding:4px 8px;border-radius:6px;outline:none;cursor:pointer;}
+#peak-svg{width:100%;display:block;cursor:crosshair;}
+#graph-tooltip{position:absolute;background:var(--card2);border:1px solid var(--gold);border-radius:8px;padding:7px 12px;font-size:12px;pointer-events:none;display:none;z-index:100;white-space:nowrap;box-shadow:var(--shadow);}
+.peak-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-behavior:smooth;}
+.pk-card{flex-shrink:0;width:148px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:11px;cursor:pointer;transition:.16s;}
+.pk-card:hover{border-color:var(--gold);box-shadow:var(--shadow);}
+.pk-hour{font-family:var(--font-head);font-size:24px;font-weight:700;color:var(--gold);}
+.pk-city{font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:.5px;}
+.pk-road{font-size:11px;color:var(--text);margin-top:3px;line-height:1.3;}
+
+/* ── MODAL ── */
+#road-modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
+#road-modal.visible{display:flex;}
+.modal-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:500px;width:100%;max-height:84vh;overflow-y:auto;animation:mIn .2s ease;box-shadow:var(--shadow-lg);}
+@keyframes mIn{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+.m-title{font-family:var(--font-head);font-size:23px;font-weight:700;margin-bottom:4px;letter-spacing:.5px;}
+.m-close{float:right;background:none;border:1px solid var(--border);color:var(--text2);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-family:var(--font);transition:.2s;}
+.m-close:hover{border-color:var(--red);color:var(--red);}
+.m-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.m-stat{background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--border);}
+.m-slbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.m-sval{font-family:var(--font-head);font-size:24px;font-weight:700;margin-top:4px;}
+.m-ssub{font-size:11px;color:var(--text2);margin-top:3px;}
+
+/* ── BAR CHART ── */
+.bar-chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:26px;scroll-margin-top:72px;}
+.bar-chart-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.bar-toggle{display:flex;gap:4px;background:var(--card2);border-radius:8px;padding:3px;}
+.bar-tog-btn{background:none;border:none;color:var(--text2);font-size:12px;padding:5px 14px;border-radius:6px;cursor:pointer;font-family:var(--font);transition:.16s;font-weight:500;}
+.bar-tog-btn.active{background:var(--gold);color:#fff;font-weight:700;}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.bar-city{font-size:13px;font-weight:600;color:var(--text);width:78px;flex-shrink:0;}
+.bar-track{flex:1;background:var(--card2);border-radius:4px;height:24px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;padding-left:9px;}
+.bar-fill span{font-size:11px;font-weight:700;color:#fff;}
+.bar-val{font-size:12px;color:var(--text2);width:56px;text-align:right;flex-shrink:0;font-weight:500;}
+
+/* ── PREDICTION ── */
+.pred-sec{margin-bottom:26px;scroll-margin-top:72px;}
+.pred-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.pred-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-bottom:16px;}
+.pf label{font-size:10px;color:var(--text2);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.pf input,.pf select{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:7px;outline:none;transition:border .16s,box-shadow .16s;}
+.pf input:focus,.pf select:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(60%);}
+.time-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.run-btn{background:var(--gold);color:#fff;font-weight:700;font-family:var(--font);font-size:14px;border:none;border-radius:8px;padding:11px 26px;cursor:pointer;transition:.2s;letter-spacing:.5px;}
+.run-btn:hover{background:var(--gold2);box-shadow:0 4px 16px rgba(232,164,39,.3);}
+.pred-results{margin-top:16px;display:none;}
+.pred-results.visible{display:block;}
+.pred-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-bottom:12px;}
+.pred-card{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.pred-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.pred-val{font-family:var(--font-head);font-size:28px;font-weight:700;margin-top:4px;}
+.pred-sub{font-size:11px;color:var(--text2);margin-top:3px;}
+.pred-meta{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:12px 16px;font-size:12px;color:var(--text2);line-height:1.7;}
+.pred-meta b{color:var(--gold);font-weight:600;}
+
+/* ── ROUTE COMPARATOR ── */
+.route-sec{margin-bottom:26px;scroll-margin-top:72px;}
+.route-form{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px;}
+.route-form-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-bottom:12px;}
+.rf label{font-size:10px;color:var(--text2);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.rf select,.rf input{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:7px;outline:none;transition:border .16s;}
+.rf select:focus,.rf input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
+.route-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:20px;}
+.route-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;position:relative;overflow:hidden;min-height:280px;display:flex;flex-direction:column;}
+.route-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.route-card.best::before{background:#22c55e;}
+.route-card.best{background:linear-gradient(135deg, var(--card), rgba(34, 197, 94, 0.08));border-left:4px solid #22c55e;}
+.route-card.alt::before{background:#eab308;}
+.route-card.alt{background:linear-gradient(135deg, var(--card), rgba(234, 179, 8, 0.08));border-left:4px solid #eab308;}
+.route-card.avoid::before{background:#ef4444;}
+.route-card.avoid{background:linear-gradient(135deg, var(--card), rgba(239, 68, 68, 0.08));border-left:4px solid #ef4444;}
+.route-card-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;}
+.route-label{font-family:var(--font-head);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.route-stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.rs{background:var(--card2);border-radius:8px;padding:11px;border:1px solid var(--border);text-align:center;}
+.rs-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.rs-val{font-family:var(--font-head);font-size:20px;font-weight:700;margin-top:4px;}
+.route-roads-list{border-top:1px solid var(--border);padding-top:12px;flex:1;overflow-y:auto;max-height:120px;}
+.route-road-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px;}
+.route-road-item:last-child{border-bottom:none;}
+.rri-name{color:var(--text);flex:1;font-weight:500;}
+.rri-cong{font-weight:700;font-size:12px;margin-left:8px;}
+.rb-bar{background:var(--card);border-radius:3px;height:4px;margin-top:3px;}
+#route-map-wrap{margin-top:16px;display:none;}
+#route-map-wrap.visible{display:block;}
+#route-map{height:330px;border-radius:10px;border:1px solid var(--border);}
+.route-toggle-ctrl{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+.route-toggle-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.route-toggle-btn{background:none;border:1px solid var(--border);color:var(--text2);padding:5px 12px;border-radius:6px;cursor:pointer;font-family:var(--font);font-size:12px;transition:.2s;display:flex;align-items:center;gap:5px;}
+.route-toggle-btn:hover{border-color:var(--gold);color:var(--gold);}
+.route-toggle-btn.active{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700;}
+.route-toggle-dot{display:inline-block;width:10px;height:10px;border-radius:50%;}
+.route-map-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--text2);}
+.rml-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+
+/* ── WEATHER ── */
+.weather-sec{margin-bottom:26px;scroll-margin-top:72px;}
+.weather-ctrl{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.weather-ctrl label{font-size:12px;color:var(--text2);}
+.weather-ctrl select{background:var(--card);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:6px 10px;border-radius:7px;outline:none;cursor:pointer;}
+.weather-ctrl select:focus{border-color:var(--gold);}
+.wi-summary{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:12px;color:var(--text2);}
+.wi-summary b{color:var(--gold);font-weight:600;}
+.wi-card{flex-shrink:0;width:210px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.wi-road{font-size:12px;font-weight:600;color:var(--text);}
+.wi-city-lbl{font-size:11px;color:var(--text3);margin-bottom:8px;}
+.wi-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.wi-lbl{color:var(--text3);}
+.wi-val{font-weight:600;}
+.wi-impact{margin-top:7px;font-size:11px;padding:3px 8px;border-radius:12px;display:inline-block;font-weight:600;}
+.wi-bad{background:var(--red-dim);color:var(--red2);}
+.wi-good{background:var(--green-dim);color:var(--green);}
+.wi-neu{background:var(--yellow-dim);color:var(--yellow);}
+
+/* ── PATTERNS ── */
+.patterns-sec{margin-bottom:26px;scroll-margin-top:72px;}
+.pc{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:13px 16px;margin-bottom:8px;transition:.16s;}
+.pc:hover{border-color:var(--gold-dim);background:var(--card2);}
+.pc-rule{font-size:13px;color:var(--text);line-height:1.6;}
+.pc-cond{color:var(--sky);font-weight:600;}
+.pc-arrow{color:var(--text3);margin:0 6px;}
+.pc-outcome{font-weight:600;}
+.pc-meta{display:flex;gap:14px;margin-top:6px;}
+.pc-stat{font-size:11px;color:var(--text3);}
+.pc-stat span{color:var(--gold);font-weight:700;}
+
+/* ── FEEDBACK ── */
+.feedback-sec{margin-bottom:26px;scroll-margin-top:72px;}
+.fb-form{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+.fb-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.fbf label{font-size:10px;color:var(--text2);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.fbf select,.fbf textarea{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:7px;outline:none;transition:border .16s;}
+.fbf select:focus,.fbf textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
+.fbf textarea{resize:vertical;min-height:75px;}
+.star-row{display:flex;gap:5px;margin:8px 0;}
+.star{font-size:22px;cursor:pointer;color:var(--text3);transition:.12s;}
+.star.sel,.star:hover{color:var(--gold);}
+.fb-submit{background:var(--gold);color:#fff;font-weight:700;font-family:var(--font);font-size:13px;border:none;border-radius:8px;padding:10px 22px;cursor:pointer;transition:.2s;letter-spacing:.5px;}
+.fb-submit:hover{background:var(--gold2);box-shadow:0 4px 16px rgba(232,164,39,.3);}
+.fb-item{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:10px 13px;margin-top:8px;}
+.fb-road{font-size:12px;font-weight:600;color:var(--gold);}
+.fb-text{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5;}
+
+/* ── UTILITIES ── */
+.spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading{display:flex;align-items:center;gap:8px;padding:14px;color:var(--text2);font-size:13px;}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--gold);border-radius:9px;padding:11px 16px;font-size:13px;color:var(--text);z-index:99999;display:none;box-shadow:var(--shadow-lg);}
+footer{background:var(--bg2);border-top:1px solid var(--border);padding:24px 20px;text-align:center;margin-top:12px;}
+.ft-title{font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:4px;color:var(--gold);margin-bottom:2px;text-transform:uppercase;}
+.ft-year{font-size:11px;color:var(--text3);margin-bottom:14px;}
+.ft-div{border:none;border-top:1px solid var(--border);margin:10px auto;max-width:340px;}
+.ft-devs{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;}
+.dev-name{font-size:13px;font-weight:600;color:var(--text);}
+.dev-id{font-size:11px;color:var(--gold);margin-top:2px;}
+</style>
+</head>
+<body class="light">
+<div id="toast"></div>
+<div id="road-modal"><div class="modal-box"><button class="m-close" onclick="closeModal()">Close</button><div id="modal-content"></div></div></div>
+<div class="sb-overlay" id="sb-overlay" onclick="closeSidebar()"></div>
+<div id="topbar">
+  <button id="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+  <div id="logo">TrafficIND <small>Predictive Congestion Forecasting System</small></div>
+  <div id="search-wrap">
+    <input type="text" id="search-input" placeholder="Search city or road..." autocomplete="off">
+    <button id="search-btn-inner" onclick="triggerSearch()">Search</button>
+    <div id="search-dropdown"></div>
+  </div>
+  <div class="filter-grp">
+    <select class="fsel" id="f-city" onchange="applyFilters()"><option value="">All Cities</option><option>Bangalore</option><option>Chennai</option><option>Delhi</option><option>Kolkata</option><option>Mumbai</option></select>
+    <select class="fsel" id="f-cong" onchange="applyFilters()"><option value="">All Levels</option><option value="high">High (above 60%)</option><option value="med">Medium (30-60%)</option><option value="low">Low (below 30%)</option></select>
+    <button id="clear-btn" onclick="clearFilters()">Clear</button>
+  </div>
+  <div id="tbr">
+    <a href="/admin/login" id="admin-btn">Admin</a>
+    <button id="mode-btn" onclick="toggleMode()">Dark</button>
+  </div>
+</div>
+<div id="sidebar">
+  <div class="sb-hdr"><h3>Quick Navigation</h3><p>Click any section to jump to it</p></div>
+  <div class="nav-item" onclick="jumpTo('today-sec')">Today's Traffic Prediction</div>
+  <div class="nav-item" onclick="jumpTo('worst-sec')">Top 10 Worst Roads</div>
+  <div class="nav-item" onclick="jumpTo('best-sec')">Top 10 Best Roads</div>
+  <div class="nav-item" onclick="jumpTo('peak-sec')">Peak Hours Graph</div>
+  <div class="nav-item" onclick="jumpTo('city-cmp-sec')">City Comparison</div>
+  <div class="nav-item" onclick="jumpTo('pred-sec')">Future Prediction</div>
+  <div class="nav-item" onclick="jumpTo('route-sec')">Route Comparator</div>
+  <div class="nav-item" onclick="jumpTo('weather-sec')">Weather Impact</div>
+  <div class="nav-item" onclick="jumpTo('patterns-sec')">Traffic Patterns</div>
+  <div class="nav-item" onclick="jumpTo('feedback-sec')">Submit Feedback</div>
+</div>
+<div id="layout"><div id="main">
+<div id="sr-section"><div class="sr-hdr" id="sr-hdr">Search Results</div><div class="sr-grid" id="sr-grid"></div></div>
+
+<div class="kpi-row" id="kpi-row"></div>
+<div id="today-sec">
+  <div class="sec-title">Today's Traffic Prediction</div>
+  <div class="today-meta"><span id="day-badge" class="badge" style="background:rgba(61,143,221,.14);color:var(--sky);border:1px solid rgba(61,143,221,.28);"></span><span id="date-str"></span></div>
+  <div class="city-scroll" id="city-cards"><div class="loading"><div class="spin"></div> Loading...</div></div>
+  <div id="city-detail"><button class="cd-close" onclick="closeCityDetail()">Close</button><div id="city-detail-content"></div></div>
+</div>
+<hr class="sec-div">
+<div class="imdb-sec" id="worst-sec">
+  <div class="imdb-sec-hdr">Top 10 Worst Roads — Today</div>
+  <div class="scroll-wrapper"><div class="scroll-arrow left" onclick="scrollList('worst-list',-1)">&#8592;</div><div class="imdb-scroll" id="worst-list"><div class="loading"><div class="spin"></div> Loading...</div></div><div class="scroll-arrow right" onclick="scrollList('worst-list',1)">&#8594;</div></div>
+</div>
+<div class="imdb-sec" id="best-sec">
+  <div class="imdb-sec-hdr">Top 10 Best Roads — Today</div>
+  <div class="scroll-wrapper"><div class="scroll-arrow left" onclick="scrollList('best-list',-1)">&#8592;</div><div class="imdb-scroll" id="best-list"><div class="loading"><div class="spin"></div> Loading...</div></div><div class="scroll-arrow right" onclick="scrollList('best-list',1)">&#8594;</div></div>
+</div>
+<div class="imdb-sec" id="peak-sec">
+  <div class="imdb-sec-hdr">Peak Hours — Today</div>
+  <div class="graph-wrap">
+    <div class="graph-hdr"><span class="graph-title">Hourly Congestion (%) — <span id="graph-city-label">All Cities</span></span><select id="pg-city" onchange="updateGraph(this.value)"><option value="all">All Cities</option><option>Bangalore</option><option>Chennai</option><option>Delhi</option><option>Kolkata</option><option>Mumbai</option></select></div>
+    <div style="position:relative;">
+      <svg id="peak-svg" height="120" viewBox="0 0 700 120" preserveAspectRatio="none"></svg>
+      <div id="graph-tooltip"></div>
+    </div>
+  </div>
+  <div class="scroll-wrapper"><div class="scroll-arrow left" onclick="scrollList('peak-list',-1)">&#8592;</div><div class="peak-scroll" id="peak-list"><div class="loading"><div class="spin"></div> Loading...</div></div><div class="scroll-arrow right" onclick="scrollList('peak-list',1)">&#8594;</div></div>
+</div>
+<hr class="sec-div">
+<div class="bar-chart-wrap" id="city-cmp-sec">
+  <div class="bar-chart-hdr"><div class="sec-title" style="font-size:17px;border:none;padding:0;margin:0;">City Comparison</div><div class="bar-toggle"><button class="bar-tog-btn active" id="bc-cong" onclick="setBarMode('cong')">Congestion</button><button class="bar-tog-btn" id="bc-speed" onclick="setBarMode('speed')">Avg Speed</button></div></div>
+  <div id="bar-chart-rows" style="margin-top:12px;"></div>
+</div>
+<hr class="sec-div">
+<div class="pred-sec" id="pred-sec">
+  <div class="sec-title">Future Prediction</div>
+  <div class="sec-sub">Enter a travel date and time — past dates return actual dataset values; future dates use the prediction model</div>
+  <div class="pred-box">
+    <div class="pred-form">
+      <div class="pf"><label>City</label><select id="pred-city" onchange="loadPredRoads()"><option value="">Select City</option><option>Bangalore</option><option>Chennai</option><option>Delhi</option><option>Kolkata</option><option>Mumbai</option></select></div>
+      <div class="pf"><label>Road</label><select id="pred-road"><option value="">Select Road</option></select></div>
+      <div class="pf"><label>Date of Travel</label><input type="date" id="pred-date"></div>
+      <div class="pf">
+        <label>Time of Travel</label>
+        <div class="time-row">
+          <select id="pred-hour">
+            <option value="">Any Hour</option>
+            <option value="0">12 AM</option><option value="1">1 AM</option><option value="2">2 AM</option><option value="3">3 AM</option><option value="4">4 AM</option><option value="5">5 AM</option>
+            <option value="6">6 AM</option><option value="7">7 AM</option><option value="8">8 AM</option><option value="9">9 AM</option><option value="10">10 AM</option><option value="11">11 AM</option>
+            <option value="12">12 PM</option><option value="13">1 PM</option><option value="14">2 PM</option><option value="15">3 PM</option><option value="16">4 PM</option><option value="17">5 PM</option>
+            <option value="18">6 PM</option><option value="19">7 PM</option><option value="20">8 PM</option><option value="21">9 PM</option><option value="22">10 PM</option><option value="23">11 PM</option>
+          </select>
+          <select id="pred-min">
+            <option value="0">:00</option><option value="15">:15</option><option value="30">:30</option><option value="45">:45</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button class="run-btn" onclick="runPredAll()">Get Prediction</button>
+    <div class="pred-results" id="pred-results">
+      <div class="pred-grid" id="pred-grid"></div>
+      <div class="pred-meta" id="pred-meta"></div>
+    </div>
+  </div>
+</div>
+<hr class="sec-div">
+<div class="route-sec" id="route-sec">
+  <div class="sec-title">Route Comparator</div>
+  <div class="sec-sub">Select source and destination area — shows routes on OpenStreetMap with visibility toggles</div>
+  <div class="route-form">
+    <div class="route-form-row">
+      <div class="rf"><label>City</label><select id="rc-city" onchange="loadRouteAreas()"><option value="">Select City</option><option>Bangalore</option><option>Chennai</option><option>Delhi</option><option>Kolkata</option><option>Mumbai</option></select></div>
+      <div class="rf"><label>Source Area</label><select id="rc-src"><option value="">Select Source Area</option></select></div>
+      <div class="rf"><label>Destination Area</label><select id="rc-dst"><option value="">Select Destination Area</option></select></div>
+      <div class="rf"><label>Date</label><input type="date" id="rc-date"></div>
+      <div class="rf">
+        <label>Time</label>
+        <div class="time-row">
+          <select id="rc-hour">
+            <option value="">Now</option>
+            <option value="0">12 AM</option><option value="1">1 AM</option><option value="2">2 AM</option><option value="3">3 AM</option><option value="4">4 AM</option><option value="5">5 AM</option>
+            <option value="6">6 AM</option><option value="7">7 AM</option><option value="8">8 AM</option><option value="9">9 AM</option><option value="10">10 AM</option><option value="11">11 AM</option>
+            <option value="12">12 PM</option><option value="13">1 PM</option><option value="14">2 PM</option><option value="15">3 PM</option><option value="16">4 PM</option><option value="17">5 PM</option>
+            <option value="18">6 PM</option><option value="19">7 PM</option><option value="20">8 PM</option><option value="21">9 PM</option><option value="22">10 PM</option><option value="23">11 PM</option>
+          </select>
+          <select id="rc-min">
+            <option value="0">:00</option><option value="15">:15</option><option value="30">:30</option><option value="45">:45</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button class="run-btn" onclick="runRouteCompare()">Compare Routes</button>
+  </div>
+  <div class="route-cards" id="route-cards"></div>
+  <div id="route-map-wrap">
+    <div class="route-toggle-ctrl">
+      <span class="route-toggle-label">Show Routes:</span>
+      <button class="route-toggle-btn active" id="toggle-best" onclick="toggleRoute(0)">
+        <span class="route-toggle-dot" style="background:#22c55e;"></span> Best
+      </button>
+      <button class="route-toggle-btn" id="toggle-alt" onclick="toggleRoute(1)">
+        <span class="route-toggle-dot" style="background:#eab308;"></span> Alternative
+      </button>
+      <button class="route-toggle-btn" id="toggle-avoid" onclick="toggleRoute(2)">
+        <span class="route-toggle-dot" style="background:#ef4444;"></span> Avoid
+      </button>
+    </div>
+    <div id="route-map"></div>
+    <div class="route-map-legend">
+      <span><span class="rml-dot" style="background:#22c55e"></span>Best Route</span>
+      <span><span class="rml-dot" style="background:#eab308"></span>Alternative</span>
+      <span><span class="rml-dot" style="background:#ef4444"></span>Avoid</span>
+      <span><span class="rml-dot" style="background:#263354"></span>All Roads</span>
+    </div>
+  </div>
+</div>
+<hr class="sec-div">
+<div class="weather-sec" id="weather-sec">
+  <div class="sec-title">Weather Impact on Traffic</div>
+  <div class="sec-sub">Compares predicted congestion with and without today's weather for every road in the selected city</div>
+  <div class="weather-ctrl"><label>Select City:</label><select id="wi-city" onchange="loadWeatherImpact()"><option>Bangalore</option><option>Chennai</option><option>Delhi</option><option>Kolkata</option><option>Mumbai</option></select></div>
+  <div class="wi-summary" id="wi-summary"></div>
+  <div class="scroll-wrapper"><div class="scroll-arrow left" onclick="scrollList('wi-scroll',-1)">&#8592;</div><div class="imdb-scroll" id="wi-scroll"><div class="loading"><div class="spin"></div> Loading weather data...</div></div><div class="scroll-arrow right" onclick="scrollList('wi-scroll',1)">&#8594;</div></div>
+</div>
+<hr class="sec-div">
+<div class="patterns-sec" id="patterns-sec">
+  <div class="sec-title">Traffic Patterns</div>
+  <div class="sec-sub">Patterns discovered from 70,224 historical traffic records</div>
+  <div id="patterns-out"><div class="loading"><div class="spin"></div> Analysing patterns...</div></div>
+</div>
+<hr class="sec-div">
+<div class="feedback-sec" id="feedback-sec">
+  <div class="sec-title">Submit Feedback</div>
+  <div class="sec-sub">Share your road experience — helps improve congestion predictions</div>
+  <div class="fb-form">
+    <div class="fb-form-row">
+      <div class="fbf"><label>City</label><select id="fb-city" onchange="loadFbRoads()"><option value="">Select City</option><option>Bangalore</option><option>Chennai</option><option>Delhi</option><option>Kolkata</option><option>Mumbai</option></select></div>
+      <div class="fbf"><label>Road</label><select id="fb-road"><option value="">Select Road</option></select></div>
+    </div>
+    <div class="fbf" style="margin-bottom:9px;"><label>Rate your experience</label><div class="star-row"><span class="star" onclick="setStar(1)">&#9733;</span><span class="star" onclick="setStar(2)">&#9733;</span><span class="star" onclick="setStar(3)">&#9733;</span><span class="star" onclick="setStar(4)">&#9733;</span><span class="star" onclick="setStar(5)">&#9733;</span></div></div>
+    <div class="fbf" style="margin-bottom:11px;"><label>Your Experience</label><textarea id="fb-text" placeholder="Describe what you observed on this road..."></textarea></div>
+    <button class="fb-submit" onclick="submitFeedback()">Submit</button>
+    <div id="fb-list"></div>
+  </div>
+</div>
+</div></div>
+<footer>
+  <div class="ft-title">Predictive Congestion Forecasting System</div>
+  <div class="ft-year">TrafficIND — India Traffic Analytics — 2025</div>
+  <hr class="ft-div">
+  <div class="ft-devs">
+    <div><div class="dev-name">M. Saran Raja</div><div class="dev-id">24BAD058</div></div>
+    <div><div class="dev-name">M. Preetish</div><div class="dev-id">24BAD053</div></div>
+    <div><div class="dev-name">B. Lawrance Andrew Selvam</div><div class="dev-id">24BAD047</div></div>
+  </div>
+</footer>
+<script>
+/* ── HELPERS ──────────────────────────────────────────────────────────────── */
+function cLvl(v){if(v>=60)return{cls:'bh',lbl:'High',color:'#ef4444'};if(v>=30)return{cls:'bm',lbl:'Medium',color:'#eab308'};return{cls:'bl',lbl:'Low',color:'#22c55e'};}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000);}
+async function apiGet(u){const r=await fetch(u);if(!r.ok)throw new Error(r.statusText);return r.json();}
+async function apiPost(u,d){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw new Error(r.statusText);return r.json();}
+function scrollList(id,dir){const el=document.getElementById(id);if(el)el.scrollBy({left:dir*220,behavior:'smooth'});}
+function jumpTo(id){closeSidebar();const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+
+/* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sb-overlay').classList.toggle('visible');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sb-overlay').classList.remove('visible');}
+
+/* ── THEME: DEFAULT LIGHT MODE ──────────────────────────────────────────────── */
+let dark = localStorage.getItem('trafficind-theme') === 'dark';
+document.body.classList.toggle('light', !dark);
+document.getElementById('mode-btn').textContent = dark ? 'Light' : 'Dark';
+function toggleMode(){
+  dark=!dark;
+  document.body.classList.toggle('light',!dark);
+  document.getElementById('mode-btn').textContent=dark?'Light':'Dark';
+  localStorage.setItem('trafficind-theme', dark ? 'dark' : 'light');
+}
+
+/* ── DEFAULT TIME (current time) ─────────────────────────────────────────── */
+function setCurrentTimeDefaults(){
+  const now=new Date();
+  const h=now.getHours();
+  const m=Math.floor(now.getMinutes()/15)*15;
+  ['pred-hour','rc-hour'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=String(h);});
+  ['pred-min','rc-min'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=String(m);});
+  const rcDate=document.getElementById('rc-date');
+  if(rcDate)rcDate.value=now.toISOString().split('T')[0];
+}
+
+/* ── TODAY ────────────────────────────────────────────────────────────────── */
+let todayData=null;
+async function initToday(){
+  try{
+    const data=await apiGet('/api/today');todayData=data;
+    const ctx=data.context;
+    document.getElementById('day-badge').textContent=ctx.weekday;
+    document.getElementById('date-str').textContent=ctx.date_str+(ctx.is_weekend?' — Weekend':' — Weekday');
+    const colors={Bangalore:'#eab308',Mumbai:'#60a5fa',Delhi:'#ef4444',Kolkata:'#4a8fa8',Chennai:'#f5c060'};
+    document.getElementById('city-cards').innerHTML=data.cities.map(c=>{
+      const lv=cLvl(c.avg_congestion);
+      return `<div class="city-card" onclick="showCityDetail('${c.city}',event)">
+        <div class="city-accent" style="background:${colors[c.city]||'var(--gold)'}"></div>
+        <div class="city-name">${c.city}</div>
+        <div class="city-cong" style="color:${lv.color}">${c.avg_congestion}%</div>
+        <div class="city-spd">${c.avg_speed} km/h &nbsp;<span class="badge ${lv.cls}">${lv.lbl}</span></div>
+      </div>`;
+    }).join('');
+    initTopLists();updateGraph('all');initKPI();initTicker();initBarChart();loadWeatherImpact();loadPatterns();
+  }catch(e){
+    document.getElementById('city-cards').innerHTML='<div style="color:var(--red2);padding:12px;">Error loading data. Make sure Flask is running on port 5000.</div>';
+  }
+}
+
+/* ── LEAFLET CITY MAP (2nd map — OpenStreetMap with real coordinates) ─────── */
+let cityLeafletMap=null;
+async function showCityDetail(city,evt){
+  if(!todayData)return;
+  const cityObj=todayData.cities.find(c=>c.city===city);
+  if(!cityObj)return;
+  document.querySelectorAll('.city-card').forEach(c=>c.classList.remove('selected'));
+  if(evt&&evt.currentTarget)evt.currentTarget.classList.add('selected');
+  const det=document.getElementById('city-detail');
+  det.classList.add('visible');
+  document.getElementById('city-detail-content').innerHTML='<div class="loading"><div class="spin"></div> Loading city map...</div>';
+  try{
+    const mapData=await apiGet(`/api/city_map?city=${encodeURIComponent(city)}`);
+    const nodes=mapData.nodes||[];const edges=mapData.edges||[];
+    const colorMap={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+    const roads=cityObj.roads;
+    const rcards=roads.map(r=>{
+      const lv=cLvl(r.congestion);const bc={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+      return `<div class="road-mini" style="border-left-color:${bc[lv.cls]}" onclick="openModal('${r.road.replace(/'/g,"\\'")}','${city}')">
+        <div class="road-mini-name">${r.road}</div>
+        <div class="road-mini-stats"><span class="rms">Cong: <span>${r.congestion}%</span></span><span class="rms">Speed: <span>${r.speed} km/h</span></span><span class="badge ${lv.cls}">${lv.lbl}</span></div>
+      </div>`;
+    }).join('');
+    document.getElementById('city-detail-content').innerHTML=`
+      <div class="cd-title">${city}</div>
+      <p style="font-size:11px;color:var(--text3);margin-top:2px;margin-bottom:10px;">Click markers for road details — Red=High, Yellow=Medium, Green=Low congestion.</p>
+      <div id="city-leaflet-map"></div>
+      <p style="font-size:11px;color:var(--text2);margin-bottom:7px;margin-top:4px;">All Roads — Today's Forecast</p>
+      <div class="roads-grid">${rcards}</div>`;
+    det.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if(cityLeafletMap){cityLeafletMap.remove();cityLeafletMap=null;}
+    const cLat=mapData.lat||12.9716;const cLon=mapData.lon||77.5946;const zoom=mapData.zoom||12;
+    cityLeafletMap=L.map('city-leaflet-map',{center:[cLat,cLon],zoom:zoom,zoomControl:true,scrollWheelZoom:true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:18}).addTo(cityLeafletMap);
+    const nodeLL={};nodes.forEach(n=>{if(n.lat&&n.lon)nodeLL[n.road]=[n.lat,n.lon];});
+    edges.forEach(([a,b])=>{if(nodeLL[a]&&nodeLL[b])L.polyline([nodeLL[a],nodeLL[b]],{color:'#4a8fa8',weight:3,opacity:0.55,dashArray:'5 4'}).addTo(cityLeafletMap);});
+    nodes.forEach(n=>{
+      if(!n.lat||!n.lon)return;
+      const lv=cLvl(n.congestion||50);const cM={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};const c=cM[lv.cls]||'#4a8fa8';
+      const mk=L.circleMarker([n.lat,n.lon],{radius:9,fillColor:c,color:'#000000',weight:2,opacity:1,fillOpacity:0.92}).addTo(cityLeafletMap);
+      mk.bindPopup(`<div class="lf-popup-road">${n.road}</div>
+        <div class="lf-popup-area">&#128205; ${n.area}</div>
+        <div class="lf-popup-stat"><span>Congestion</span><b style="color:${c}">${n.congestion}%</b></div>
+        <div class="lf-popup-stat"><span>Speed</span><b>${n.speed} km/h</b></div>
+        <div class="lf-popup-stat"><span>Status</span><b style="color:${c}">${lv.lbl}</b></div>
+        <div style="margin-top:7px;"><button onclick="openModal('${n.road.replace(/'/g,"\\'")}','${city}')" style="background:#555;border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;font-weight:700;color:#fff;">Full Stats</button></div>`,{maxWidth:230});
+    });
+  }catch(e){document.getElementById('city-detail-content').innerHTML='<div style="color:var(--red2);padding:10px;">Map load failed.</div>';}
+}
+function closeCityDetail(){
+  document.getElementById('city-detail').classList.remove('visible');
+  document.querySelectorAll('.city-card').forEach(c=>c.classList.remove('selected'));
+  if(cityLeafletMap){cityLeafletMap.remove();cityLeafletMap=null;}
+}
+
+/* ── TOP LISTS ────────────────────────────────────────────────────────────── */
+async function initTopLists(){
+  try{
+    const data=await apiGet('/api/top_roads');
+    const makeCard=(r,i)=>{
+      const lv=cLvl(r.congestion);const bc={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+      return `<div class="imdb-card" onclick="openModal('${r.road.replace(/'/g,"\\'")}','${r.city}')">
+        <div class="imdb-top" style="background:${bc[lv.cls]}"></div>
+        <div class="imdb-body"><div class="imdb-rank">${i+1}</div><div class="imdb-road">${r.road}</div>
+        <div class="imdb-city">${r.city}</div><div class="imdb-cong" style="color:${bc[lv.cls]}">${r.congestion}%</div>
+        <div class="imdb-spd">${r.speed} km/h</div><div style="margin-top:5px;"><span class="badge ${lv.cls}">${lv.lbl}</span></div></div></div>`;
+    };
+    document.getElementById('worst-list').innerHTML=data.worst.map((r,i)=>makeCard(r,i)).join('');
+    document.getElementById('best-list').innerHTML=data.best.map((r,i)=>makeCard(r,i)).join('');
+    const peakMap={Kolkata:10,Chennai:9,Delhi:8,Mumbai:9,Bangalore:8};
+    document.getElementById('peak-list').innerHTML=data.worst.map(r=>{
+      const h=peakMap[r.city]||8;const lv=cLvl(r.congestion);
+      return `<div class="pk-card" onclick="openModal('${r.road.replace(/'/g,"\\'")}','${r.city}')">
+        <div class="pk-hour">${h} AM</div><div class="pk-city">${r.city}</div>
+        <div class="pk-road">${r.road}</div><div style="margin-top:4px;"><span class="badge ${lv.cls}">${r.congestion}%</span></div></div>`;
+    }).join('');
+  }catch(e){console.error('top lists',e);}
+}
+
+/* ── PEAK GRAPH WITH HOVER TOOLTIP ───────────────────────────────────────── */
+let hourlyCache={};let currentHourlyData=[];
+async function updateGraph(city){
+  document.getElementById('graph-city-label').textContent=city==='all'?'All Cities':city;
+  if(hourlyCache[city]){drawGraph(hourlyCache[city]);return;}
+  try{const d=await apiGet(`/api/hourly?city=${city}`);hourlyCache[city]=d.hourly;drawGraph(d.hourly);}catch(e){}
+}
+function drawGraph(data){
+  currentHourlyData=data;
+  const svg=document.getElementById('peak-svg');
+  const W=700,H=120,PX=24,PY=14;const max=Math.max(...data,1);
+  const pts=data.map((v,i)=>{const x=PX+(i/(data.length-1))*(W-PX*2);const y=H-PY-((v/max)*(H-PY*2));return[x,y];});
+  const fill=pts.map((p,i)=>i===0?`M${p[0]},${p[1]}`:`L${p[0]},${p[1]}`).join(' ')+` L${pts[pts.length-1][0]},${H} L${pts[0][0]},${H} Z`;
+  const line=pts.map((p,i)=>i===0?`M${p[0]},${p[1]}`:`L${p[0]},${p[1]}`).join(' ');
+  
+  const topVal=Math.round(max);const midVal=Math.round(max/2);
+  const scaleLabels=`
+    <text x="22" y="18" font-size="10" fill="var(--text3)" text-anchor="end">${topVal}%</text>
+    <text x="22" y="63" font-size="10" fill="var(--text3)" text-anchor="end">${midVal}%</text>
+    <text x="22" y="108" font-size="10" fill="var(--text3)" text-anchor="end">0%</text>
+  `;
+  
+  const labels=data.map((_,i)=>{if(i%3!==0)return'';const h=i===0?'12A':i<12?i+'A':i===12?'12P':(i-12)+'P';const x=PX+(i/(data.length-1))*(W-PX*2);return `<text x="${x}" y="${H-2}" font-size="9" fill="var(--text3)" text-anchor="middle" font-family="Times New Roman">${h}</text>`;}).join('');
+  const dots=pts.map((p,i)=>{const c=data[i]>70?'#ef4444':data[i]>45?'#eab308':'#22c55e';return `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${c}" stroke="var(--card)" stroke-width="1.5"/>`;}).join('');
+  svg.innerHTML=`<defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#eab308" stop-opacity=".28"/><stop offset="100%" stop-color="#eab308" stop-opacity=".02"/></linearGradient></defs>
+<path d="${fill}" fill="url(#lg)"/>
+<path d="${line}" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<line id="hover-line" x1="0" y1="${PY}" x2="0" y2="${H-4}" stroke="#eab308" stroke-width="1" stroke-dasharray="3 3" opacity="0" pointer-events="none"/>
+${scaleLabels}
+${dots}${labels}`;
+  svg.onmousemove=onGraphHover;
+  svg.onmouseleave=()=>{document.getElementById('graph-tooltip').style.display='none';const hl=document.getElementById('hover-line');if(hl)hl.setAttribute('opacity','0');};
+}
+function onGraphHover(e){
+  const svg=document.getElementById('peak-svg');
+  const rect=svg.getBoundingClientRect();
+  const PX=24,W=700,H=120;
+  const svgX=(e.clientX-rect.left)/rect.width*W;
+  const idx=Math.max(0,Math.min(23,Math.round((svgX-PX)/((W-PX*2)/23))));
+  const val=currentHourlyData[idx];if(val===undefined)return;
+  const hLabel=idx===0?'12 AM':idx<12?idx+' AM':idx===12?'12 PM':(idx-12)+' PM';
+  const lvCol=val>70?'#ef4444':val>45?'#eab308':'#22c55e';
+  const tip=document.getElementById('graph-tooltip');
+  tip.innerHTML=`<span style="color:var(--text2);font-size:11px;">${hLabel}</span>&nbsp;&nbsp;<span style="color:${lvCol};font-weight:700;font-size:15px;">${val}%</span><span style="font-size:10px;color:var(--text3);"> congestion</span>`;
+  const dotX=PX+(idx/23)*(W-PX*2);
+  const pxX=(dotX/W)*rect.width;
+  tip.style.left=Math.min(pxX+8, rect.width-110)+'px';
+  tip.style.top='2px';
+  tip.style.display='block';
+  const hl=document.getElementById('hover-line');
+  if(hl){hl.setAttribute('x1',dotX);hl.setAttribute('x2',dotX);hl.setAttribute('opacity','0.75');}
+}
+
+/* ── MODAL ────────────────────────────────────────────────────────────────── */
+async function openModal(road,city){
+  document.getElementById('modal-content').innerHTML='<div class="loading"><div class="spin"></div> Loading...</div>';
+  document.getElementById('road-modal').classList.add('visible');
+  try{
+    const d=await apiGet(`/api/road_stats?city=${encodeURIComponent(city)}&road=${encodeURIComponent(road)}`);
+    const lv=cLvl(d.today_congestion);const bc={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+    const zoneNames=['Low Risk','Moderate','High Risk'];
+    document.getElementById('modal-content').innerHTML=`
+      <div class="m-title">${road}</div>
+      <div style="color:var(--text2);font-size:12px;margin-top:2px;">${city}</div>
+      <div style="margin-top:7px;display:flex;gap:5px;flex-wrap:wrap;">
+        <span class="badge ${lv.cls}">${lv.lbl} Congestion</span>
+        <span class="badge" style="background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,.25);">Zone: ${zoneNames[d.zone]||'—'}</span>
+      </div>
+      <div class="m-stats">
+        <div class="m-stat"><div class="m-slbl">Today Congestion</div><div class="m-sval" style="color:${bc[lv.cls]}">${d.today_congestion}%</div><div class="m-ssub">Today's forecast</div></div>
+        <div class="m-stat"><div class="m-slbl">Today Speed</div><div class="m-sval">${d.today_speed}</div><div class="m-ssub">km/h forecast</div></div>
+        <div class="m-stat"><div class="m-slbl">Historical Average</div><div class="m-sval" style="font-size:18px;">${d.hist_congestion}%</div><div class="m-ssub">dataset average</div></div>
+        <div class="m-stat"><div class="m-slbl">City Peak Hour</div><div class="m-sval" style="font-size:15px;">${d.peak_hour}</div><div class="m-ssub">busiest time</div></div>
+        <div class="m-stat"><div class="m-slbl">Risk Level</div><div class="m-sval" style="font-size:17px;color:${bc[lv.cls]}">${d.risk}</div><div class="m-ssub">analysed</div></div>
+        <div class="m-stat"><div class="m-slbl">Historical Speed</div><div class="m-sval" style="font-size:17px;">${d.hist_speed}</div><div class="m-ssub">km/h avg</div></div>
+      </div>`;
+  }catch(e){document.getElementById('modal-content').innerHTML='<div style="color:var(--red2);padding:10px;">Error loading data.</div>';}
+}
+function closeModal(){document.getElementById('road-modal').classList.remove('visible');}
+document.getElementById('road-modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+/* ── KPI ──────────────────────────────────────────────────────────────────── */
+async function initKPI(){
+  try{
+    const data=await apiGet('/api/today');
+    const allRoads=data.cities.flatMap(c=>c.roads.map(r=>({...r,city:c.city})));
+    const total=allRoads.length;
+    const avgCong=Math.round(allRoads.reduce((s,r)=>s+r.congestion,0)/total);
+    const fastest=data.cities.reduce((a,b)=>a.avg_speed>b.avg_speed?a:b);
+    const worst=data.cities.reduce((a,b)=>a.avg_congestion>b.avg_congestion?a:b);
+    document.getElementById('kpi-row').innerHTML=`
+      <div class="kpi-card ka"><div class="kpi-lbl">Roads Monitored</div><div class="kpi-val" style="color:var(--gold)">${total}</div><div class="kpi-sub">Across 5 cities</div></div>
+      <div class="kpi-card kr"><div class="kpi-lbl">Avg Congestion Today</div><div class="kpi-val" style="color:#ef4444">${avgCong}%</div><div class="kpi-sub">National average</div></div>
+      <div class="kpi-card kg"><div class="kpi-lbl">Fastest City</div><div class="kpi-val" style="color:#22c55e;font-size:22px;padding-top:2px;">${fastest.city}</div><div class="kpi-sub">${fastest.avg_speed} km/h average</div></div>
+      <div class="kpi-card kb"><div class="kpi-lbl">Most Congested</div><div class="kpi-val" style="color:var(--muted);font-size:22px;padding-top:2px;">${worst.city}</div><div class="kpi-sub">Index: ${worst.avg_congestion}%</div></div>`;
+  }catch(e){}
+}
+
+/* ── TICKER ───────────────────────────────────────────────────────────────── */
+async function initTicker(){
+  try{
+    const data=await apiGet('/api/top_roads');
+    const alerts=[
+      ...data.worst.slice(0,5).map(r=>({icon:'Alert',road:r.road,city:r.city,msg:`Congestion ${r.congestion}% — ${r.speed} km/h`})),
+      ...data.best.slice(0,5).map(r=>({icon:'Clear',road:r.road,city:r.city,msg:`Good flow — ${r.speed} km/h`})),
+    ];
+    const items=alerts.map(a=>`<span class="ticker-item">[${a.icon}] <b>${a.road}</b>, ${a.city} — ${a.msg}</span><span class="ticker-sep">|</span>`).join('');
+    document.getElementById('ticker-track').innerHTML=items+items;
+  }catch(e){document.getElementById('ticker-track').innerHTML='<span class="ticker-item">Traffic data loading...</span>';}
+}
+
+/* ── BAR CHART ────────────────────────────────────────────────────────────── */
+let barMode='cong',barData=null;
+async function initBarChart(){try{const data=await apiGet('/api/today');barData=data.cities;renderBarChart();}catch(e){}}
+function setBarMode(m){barMode=m;document.querySelectorAll('.bar-tog-btn').forEach(b=>b.classList.remove('active'));document.getElementById('bc-'+m).classList.add('active');renderBarChart();}
+function renderBarChart(){
+  if(!barData)return;
+  const isCong=barMode==='cong';
+  const vals=barData.map(c=>({city:c.city,val:isCong?c.avg_congestion:c.avg_speed}));
+  const maxVal=Math.max(...vals.map(v=>v.val),1);
+  vals.sort((a,b)=>b.val-a.val);
+  document.getElementById('bar-chart-rows').innerHTML=vals.map(({city,val})=>{
+    const pct=Math.round((val/maxVal)*100);
+    const lv=isCong?cLvl(val):{color:'#22c55e',cls:''};
+    const color=isCong?lv.color:'#22c55e';const suffix=isCong?'%':' km/h';
+    return `<div class="bar-row"><div class="bar-city">${city}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"><span>${val}${suffix}</span></div></div><div class="bar-val" style="color:${color}">${val}${suffix}</div></div>`;
+  }).join('');
+}
+
+/* ── FUTURE PREDICTION ────────────────────────────────────────────────────── */
+async function loadPredRoads(){
+  const city=document.getElementById('pred-city').value;
+  const sel=document.getElementById('pred-road');sel.innerHTML='<option value="">Select Road</option>';
+  if(!city)return;
+  const d=await apiGet(`/api/roads?city=${encodeURIComponent(city)}`);
+  d.roads.forEach(r=>{const o=document.createElement('option');o.textContent=r;sel.appendChild(o);});
+}
+async function runPredAll(){
+  const city=document.getElementById('pred-city').value;
+  const road=document.getElementById('pred-road').value;
+  const dateVal=document.getElementById('pred-date').value;
+  const hourVal=document.getElementById('pred-hour').value;
+  const minVal=document.getElementById('pred-min').value;
+  if(!city||!road||!dateVal){toast('Please select city, road and date');return;}
+  const results=document.getElementById('pred-results');
+  results.classList.remove('visible');
+  document.getElementById('pred-grid').innerHTML='<div class="loading"><div class="spin"></div> Calculating prediction...</div>';
+  results.classList.add('visible');
+  try{
+    const payload={city,road,date:dateVal};
+    if(hourVal!=='')payload.hour=parseInt(hourVal);
+    if(minVal!=='')payload.minute=parseInt(minVal);
+    const d=await apiPost('/api/predict/all',payload);
+    const lv=cLvl(d.congestion);const bc={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+    const srcLabel=d.source==='historical'?'Exact historical record':d.source==='historical_avg'?'Historical same-weekday average':'Predicted by model';
+    document.getElementById('pred-grid').innerHTML=`
+      <div class="pred-card"><div class="pred-lbl">Congestion Index</div><div class="pred-val" style="color:${bc[lv.cls]}">${d.congestion}%</div><div class="pred-sub">out of 100</div></div>
+      <div class="pred-card"><div class="pred-lbl">Avg Speed</div><div class="pred-val" style="color:#22c55e">${d.speed}</div><div class="pred-sub">km/h</div></div>
+      <div class="pred-card"><div class="pred-lbl">Risk Level</div><div class="pred-val" style="font-size:22px;color:${bc[lv.cls]}">${d.risk}</div><div class="pred-sub"><span class="badge ${lv.cls}">${lv.lbl}</span></div></div>
+      <div class="pred-card"><div class="pred-lbl">Confidence</div><div class="pred-val" style="font-size:22px;">${d.confidence}%</div><div class="pred-sub">accuracy estimate</div></div>`;
+    document.getElementById('pred-meta').innerHTML=`
+      <b>Date:</b> ${d.date} &nbsp; <b>Day:</b> ${d.weekday} &nbsp;
+      <b>Time:</b> ${d.time||'All Day'} &nbsp;
+      <b>Weather:</b> ${d.weather} (${d.temp_c}&deg;C) &nbsp;
+      ${d.is_festival?'<b style="color:var(--gold)">Special/Festival Day</b> &nbsp;':''}
+      <b>Source:</b> ${srcLabel}`;
+  }catch(e){document.getElementById('pred-grid').innerHTML='<div style="color:var(--red2);padding:10px;">Prediction failed.</div>';}
+}
+
+/* ── ROUTE COMPARATOR (areas + Leaflet map) ───────────────────────────────── */
+let routeLeafletMap=null;
+let routeLayers=[];
+let currentRouteData=null;
+
+async function loadRouteAreas(){
+  const city=document.getElementById('rc-city').value;
+  for(const id of['rc-src','rc-dst']){
+    const sel=document.getElementById(id);
+    sel.innerHTML=`<option value="">Select ${id==='rc-src'?'Source':'Destination'} Area</option>`;
+    if(!city)continue;
+    const d=await apiGet(`/api/areas?city=${encodeURIComponent(city)}`);
+    d.areas.forEach(a=>{const o=document.createElement('option');o.textContent=a;sel.appendChild(o);});
+  }
+}
+
+async function runRouteCompare(){
+  const city=document.getElementById('rc-city').value;
+  const src=document.getElementById('rc-src').value;
+  const dst=document.getElementById('rc-dst').value;
+  const dateVal=document.getElementById('rc-date').value;
+  const hourVal=document.getElementById('rc-hour').value;
+  const minVal=document.getElementById('rc-min').value;
+  if(!city||!src||!dst){toast('Please select city, source and destination');return;}
+  if(src===dst){toast('Source and destination cannot be the same');return;}
+  document.getElementById('route-cards').innerHTML='<div class="loading"><div class="spin"></div> Finding routes...</div>';
+  document.getElementById('route-map-wrap').classList.remove('visible');
+  try{
+    const payload={city,source:src,destination:dst};
+    if(dateVal)payload.date=dateVal;
+    if(hourVal!=='')payload.hour=parseInt(hourVal);
+    if(minVal!=='')payload.minute=parseInt(minVal);
+    const data=await apiPost('/api/route_compare',payload);
+    currentRouteData=data;
+    routeLayers=[];
+    
+    // Sort routes: by congestion ascending, then by distance ascending
+    data.routes.sort((a, b) => {
+      if(a.avg_congestion !== b.avg_congestion) {
+        return a.avg_congestion - b.avg_congestion;
+      }
+      return a.km - b.km;
+    });
+    
+    // Reassign labels and ranks after sorting
+    const labelMap = ['best', 'alt', 'avoid'];
+    const labelText = ['Best Route', 'Alternative', 'Avoid if Possible'];
+    const labelColors = ['#22c55e', '#eab308', '#ef4444'];
+    
+    data.routes.forEach((r, i) => {
+      r.rank = i + 1;
+      r.label = labelText[i] || labelText[2];
+      r.labelClass = labelMap[i] || labelMap[2];
+      r.labelColor = labelColors[i] || labelColors[2];
+    });
+    
+    document.getElementById('route-cards').innerHTML=data.routes.map((r,i)=>{
+      const lv=cLvl(r.avg_congestion);
+      const roadItems=r.roads.map(p=>{
+        const rlv=cLvl(p.congestion);
+        const pct=Math.round(p.congestion);
+        return `<div class="route-road-item">
+          <span class="rri-name">${p.road}</span>
+          <span class="rri-cong" style="color:${p.congestion >= 60 ? '#ef4444' : p.congestion >= 30 ? '#eab308' : '#22c55e'}">${p.congestion}%</span>
+        </div>
+        <div style="margin-bottom:4px;"><div class="rb-bar"><div style="width:${pct}%;height:100%;background:${p.congestion >= 60 ? '#ef4444' : p.congestion >= 30 ? '#eab308' : '#22c55e'};border-radius:3px;"></div></div></div>`;
+      }).join('');
+      
+      const badgeColor = r.avg_congestion >= 60 ? '#ef4444' : r.avg_congestion >= 30 ? '#eab308' : '#22c55e';
+      const gradColor = r.avg_congestion >= 60 ? '239, 68, 68' : r.avg_congestion >= 30 ? '234, 179, 8' : '34, 197, 94';
+      
+      return `<div class="route-card ${r.labelClass}" style="border-left-color: ${r.labelColor}; background: linear-gradient(135deg, var(--card), rgba(${gradColor}, 0.08));">
+        <div class="route-card-hdr">
+          <span class="route-label" style="color:${r.labelColor}">${r.label}</span>
+          <span class="badge" style="background:rgba(${gradColor}, 0.2);color:${r.labelColor};border:1px solid rgba(${gradColor}, 0.4);font-weight:700;">${Math.round(r.avg_congestion)}%</span>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">${src} &#8594; ${dst}${data.date?' | '+data.date:''}${data.time&&data.time!='Now'?' at '+data.time:''}</div>
+        <div class="route-stats">
+          <div class="rs"><div class="rs-lbl">Distance</div><div class="rs-val">${r.km} km</div></div>
+          <div class="rs"><div class="rs-lbl">Congestion</div><div class="rs-val" style="color:${r.labelColor}">${r.avg_congestion}%</div></div>
+          <div class="rs"><div class="rs-lbl">Speed</div><div class="rs-val">${r.avg_speed} km/h</div></div>
+          <div class="rs"><div class="rs-lbl">Est. Time</div><div class="rs-val">${r.eta_min} min</div></div>
+        </div>
+        <div class="route-roads-list">${roadItems}</div>
+      </div>`;
+    }).join('');
+    await drawRouteMap(city,data.routes);
+  }catch(e){
+    document.getElementById('route-cards').innerHTML=`<div style="color:var(--red2);padding:12px;">${e.message||'Route comparison failed'}. Try selecting different areas.</div>`;
+  }
+}
+
+async function drawRouteMap(city,routes){
+  try{
+    const mapData=await apiGet(`/api/city_map?city=${encodeURIComponent(city)}`);
+    const nodes=mapData.nodes||[];const edges=mapData.edges||[];
+    const nodeLL={};nodes.forEach(n=>{if(n.lat&&n.lon)nodeLL[n.road]=[n.lat,n.lon];});
+    const wrap=document.getElementById('route-map-wrap');wrap.classList.add('visible');
+    if(routeLeafletMap){routeLeafletMap.remove();routeLeafletMap=null;}
+    const cLat=mapData.lat||12.9716;const cLon=mapData.lon||77.5946;const zoom=mapData.zoom||12;
+    routeLeafletMap=L.map('route-map',{center:[cLat,cLon],zoom:zoom,scrollWheelZoom:true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:18}).addTo(routeLeafletMap);
+    // All road edges (background)
+    edges.forEach(([a,b])=>{if(nodeLL[a]&&nodeLL[b])L.polyline([nodeLL[a],nodeLL[b]],{color:'#263354',weight:2,opacity:0.5,dashArray:'4 3'}).addTo(routeLeafletMap);});
+    // All road nodes
+    const colorMap2={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+    nodes.forEach(n=>{
+      if(!n.lat||!n.lon)return;
+      const lv=cLvl(n.congestion||50);
+      L.circleMarker([n.lat,n.lon],{radius:6,fillColor:colorMap2[lv.cls],color:'#0b0f1a',weight:1.5,opacity:1,fillOpacity:0.85})
+        .bindTooltip(`${n.road}<br>${lv.lbl} (${n.congestion||'?'}%)`,{permanent:false,direction:'top'}).addTo(routeLeafletMap);
+    });
+    // Highlighted routes
+    const rColors=['#22c55e','#eab308','#ef4444'];
+    routes.forEach((route,ri)=>{
+      const rnames=route.roads.map(p=>p.road);const coords=[];
+      for(let i=0;i<rnames.length-1;i++){const a=nodeLL[rnames[i]];const b=nodeLL[rnames[i+1]];if(a&&b){coords.push(a,b);}}
+      if(coords.length>0){
+        const polyline=L.polyline(coords,{color:rColors[ri]||rColors[1],weight:5,opacity:0.88,lineCap:'round',lineJoin:'round'})
+          .bindPopup(`<b>${route.label}</b><br>${route.km} km • ${route.eta_min} min<br>Congestion: ${route.avg_congestion}%`).addTo(routeLeafletMap);
+        routeLayers.push(polyline);
+      }
+    });
+    // Show only best route initially
+    for(let i=1;i<routeLayers.length;i++){
+      routeLeafletMap.removeLayer(routeLayers[i]);
+    }
+    // Start/end markers
+    if(routes[0]&&routes[0].roads.length>0){
+      const fr=routes[0].roads[0].road;const lr=routes[0].roads[routes[0].roads.length-1].road;
+      if(nodeLL[fr])L.marker(nodeLL[fr]).bindPopup(`<b>🔴 Start</b><br>${fr}`).addTo(routeLeafletMap).openPopup();
+      if(nodeLL[lr]&&lr!==fr)L.marker(nodeLL[lr]).bindPopup(`<b>🟢 End</b><br>${lr}`).addTo(routeLeafletMap);
+    }
+    updateToggleButtons();
+  }catch(e){console.error('route map err',e);}
+}
+
+function toggleRoute(idx){
+  if(!routeLayers[idx]||!routeLeafletMap)return;
+  const btn=document.getElementById(['toggle-best','toggle-alt','toggle-avoid'][idx]);
+  const isActive=btn.classList.contains('active');
+  
+  if(isActive){
+    routeLeafletMap.removeLayer(routeLayers[idx]);
+    btn.classList.remove('active');
+  }else{
+    routeLeafletMap.addLayer(routeLayers[idx]);
+    btn.classList.add('active');
+  }
+}
+
+function updateToggleButtons(){
+  document.getElementById('toggle-best').classList.add('active');
+  document.getElementById('toggle-alt').classList.remove('active');
+  document.getElementById('toggle-avoid').classList.remove('active');
+}
+
+/* ── WEATHER IMPACT ───────────────────────────────────────────────────────── */
+async function loadWeatherImpact(){
+  const city=document.getElementById('wi-city').value||'Bangalore';
+  document.getElementById('wi-scroll').innerHTML='<div class="loading"><div class="spin"></div> Loading weather data...</div>';
+  document.getElementById('wi-summary').innerHTML='';
+  try{
+    const data=await apiGet(`/api/weather_impact?city=${encodeURIComponent(city)}`);
+    document.getElementById('wi-summary').innerHTML=`Today's weather in <b>${city}</b>: <b>${data.condition}</b> at <b>${data.temp_c}&deg;C</b>. Showing impact on all roads compared to clear weather conditions.`;
+    document.getElementById('wi-scroll').innerHTML=data.roads.map(r=>{
+      const lv=cLvl(r.weather_congestion);const bc={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+      const impact=r.impact;const impSign=impact>0?'+':'';
+      const impClass=impact>5?'wi-bad':impact<0?'wi-good':'wi-neu';
+      return `<div class="wi-card"><div class="wi-road">${r.road}</div><div class="wi-city-lbl">${r.city}</div>
+        <div class="wi-row"><span class="wi-lbl">Without weather</span><span class="wi-val">${r.base_congestion}% / ${r.base_speed} km/h</span></div>
+        <div class="wi-row"><span class="wi-lbl">With ${data.condition}</span><span class="wi-val" style="color:${bc[lv.cls]}">${r.weather_congestion}% / ${r.weather_speed} km/h</span></div>
+        <span class="wi-impact ${impClass}">${impSign}${impact}% impact</span></div>`;
+    }).join('');
+  }catch(e){document.getElementById('wi-scroll').innerHTML='<div style="color:var(--red2);padding:10px;">Weather data load failed.</div>';}
+}
+
+/* ── PATTERNS ─────────────────────────────────────────────────────────────── */
+async function loadPatterns(){
+  try{
+    const data=await apiGet('/api/patterns');
+    document.getElementById('patterns-out').innerHTML=data.patterns.map(r=>{
+      const lv=cLvl(r.level==='high'?75:r.level==='med'?45:20);
+      return `<div class="pc"><div class="pc-rule"><span class="pc-cond">${r.cond}</span><span class="pc-arrow"> leads to </span><span class="pc-outcome" style="color:${lv.color}">${r.outcome}</span></div>
+        <div class="pc-meta"><div class="pc-stat">Support: <span>${r.support}%</span></div><div class="pc-stat">Confidence: <span>${r.conf}%</span></div></div></div>`;
+    }).join('');
+  }catch(e){document.getElementById('patterns-out').innerHTML='<div style="color:var(--red2);padding:10px;">Failed to load.</div>';}
+}
+
+/* ── FEEDBACK ─────────────────────────────────────────────────────────────── */
+async function loadFbRoads(){
+  const city=document.getElementById('fb-city').value;
+  const sel=document.getElementById('fb-road');sel.innerHTML='<option value="">Select Road</option>';
+  if(!city)return;
+  const d=await apiGet(`/api/roads?city=${encodeURIComponent(city)}`);
+  d.roads.forEach(r=>{const o=document.createElement('option');o.textContent=r;sel.appendChild(o);});
+}
+let starRating=0;
+function setStar(v){starRating=v;document.querySelectorAll('.star').forEach(s=>s.classList.toggle('sel',parseInt(s.getAttribute('onclick').match(/\d+/)[0])<=v));}
+const localFb=[];
+async function submitFeedback(){
+  const city=document.getElementById('fb-city').value;const road=document.getElementById('fb-road').value;
+  const text=document.getElementById('fb-text').value.trim();
+  if(!city||!road||!text){toast('Please fill in all fields');return;}
+  try{
+    await apiPost('/api/feedback',{city,road,text,rating:starRating});
+    localFb.unshift({city,road,text,rating:starRating,time:new Date().toLocaleTimeString()});
+    document.getElementById('fb-text').value='';starRating=0;
+    document.querySelectorAll('.star').forEach(s=>s.classList.remove('sel'));
+    toast('Feedback submitted. Thank you.');
+    document.getElementById('fb-list').innerHTML=localFb.map(f=>`
+      <div class="fb-item"><div class="fb-road">${f.road} — ${f.city}${f.rating?` (${'★'.repeat(f.rating)})`:''}<span style="float:right;color:var(--text3);font-size:10px;">${f.time}</span></div>
+      <div class="fb-text">${f.text}</div></div>`).join('');
+  }catch(e){toast('Submission failed. Please try again.');}
+}
+
+/* ── FILTERS ──────────────────────────────────────────────────────────────── */
+async function applyFilters(){
+  const city=document.getElementById('f-city').value;const cong=document.getElementById('f-cong').value;
+  if(!city&&!cong){hideSR();return;}
+  try{
+    const data=await apiGet('/api/today');let roads=[];
+    const cities=city?[data.cities.find(c=>c.city===city)].filter(Boolean):data.cities;
+    cities.forEach(c=>(c.roads||[]).forEach(r=>{
+      let ok=true;
+      if(cong==='high'&&r.congestion<60)ok=false;
+      if(cong==='med'&&(r.congestion<30||r.congestion>=60))ok=false;
+      if(cong==='low'&&r.congestion>=30)ok=false;
+      if(ok)roads.push({...r,city:c.city});
+    }));
+    document.getElementById('sr-hdr').textContent=`Filter Results — ${roads.length} roads`;
+    const lm={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+    document.getElementById('sr-grid').innerHTML=roads.map(r=>{
+      const lv=cLvl(r.congestion);
+      return `<div class="sr-card" onclick="openModal('${r.road.replace(/'/g,"\\'")}','${r.city}')">
+        <div class="sr-road">${r.road}</div><div class="sr-city">${r.city}</div>
+        <div class="sr-stats"><div class="sr-stat"><div class="sr-slbl">Congestion</div><div class="sr-sval" style="color:${lm[lv.cls]}">${r.congestion}%</div></div>
+        <div class="sr-stat"><div class="sr-slbl">Speed</div><div class="sr-sval">${r.speed} km/h</div></div></div></div>`;
+    }).join('');
+    document.getElementById('sr-section').classList.add('visible');
+  }catch(e){toast('Filter failed');}
+}
+function hideSR(){document.getElementById('sr-section').classList.remove('visible');}
+function clearFilters(){document.getElementById('f-city').value='';document.getElementById('f-cong').value='';hideSR();}
+
+/* ── SEARCH ─────────────────────────────────���─────────────────────────────── */
+let searchTimer=null;
+document.getElementById('search-input').addEventListener('input',function(){
+  clearTimeout(searchTimer);const q=this.value.trim();
+  if(q.length<2){document.getElementById('search-dropdown').classList.remove('visible');return;}
+  searchTimer=setTimeout(()=>doSearch(q),300);
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#search-wrap'))document.getElementById('search-dropdown').classList.remove('visible');});
+function triggerSearch(){doSearch(document.getElementById('search-input').value.trim());}
+async function doSearch(q){
+  if(!q||q.length<2)return;
+  const dd=document.getElementById('search-dropdown');
+  dd.innerHTML='<div class="loading"><div class="spin"></div> Searching...</div>';dd.classList.add('visible');
+  try{
+    const data=await apiGet(`/api/search?q=${encodeURIComponent(q)}`);
+    if(!data.results.length){dd.innerHTML='<div class="sd-empty">No results found for "'+q+'"</div>';return;}
+    const cities=data.results.filter(r=>r.type==='city');const roads=data.results.filter(r=>r.type==='road');
+    let html='';
+    if(cities.length){
+      html+='<div class="sd-cat">Cities</div>';
+      html+=cities.map(c=>{const lv=cLvl(c.avg_congestion);return `<div class="sd-item" onclick="selectSearch('city','${c.city}','')">
+        <span style="font-size:15px;">🏘️</span>
+        <div class="sd-item-info"><div class="sd-item-name">${c.city}</div><div class="sd-item-sub">${c.road_count} roads monitored</div></div>
+        <div class="sd-item-right"><span class="badge ${lv.cls}">${lv.lbl}</span><div style="font-size:11px;color:var(--text3);margin-top:1px;">avg ${c.avg_congestion}%</div></div></div>`;}).join('');
+    }
+    if(roads.length){
+      html+='<div class="sd-cat">Roads — Today</div>';
+      html+=roads.map(r=>{const lv=cLvl(r.congestion);const bc={bh:'#ef4444',bm:'#eab308',bl:'#22c55e'};
+        return `<div class="sd-item" onclick="selectSearch('road','${r.city}','${r.road.replace(/'/g,"\\'")}')">
+          <span style="font-size:15px;">🛣️</span>
+          <div class="sd-item-info"><div class="sd-item-name">${r.road}</div><div class="sd-item-sub">${r.city} — Zone: ${r.zone} — Hist: ${r.hist_congestion}%</div></div>
+          <div class="sd-item-right"><span class="badge ${lv.cls}">${r.congestion}%</span><div style="font-size:11px;color:${bc[lv.cls]};margin-top:1px;">${r.speed} km/h</div></div></div>`;}).join('');
+    }
+    dd.innerHTML=html;
+  }catch(e){dd.innerHTML='<div class="sd-empty">Search error. Please try again.</div>';}
+}
+function selectSearch(type,city,road){
+  document.getElementById('search-dropdown').classList.remove('visible');document.getElementById('search-input').value='';
+  if(!road){const card=Array.from(document.querySelectorAll('.city-card')).find(c=>c.querySelector('.city-name').textContent===city);if(card){card.click();card.scrollIntoView({behavior:'smooth',block:'center'});}}
+  else{openModal(road,city);}
+}
+
+/* ── INIT ───────────────────────────────────────────────────────────��─────── */
+document.getElementById('pred-date').value=new Date().toISOString().split('T')[0];
+setCurrentTimeDefaults();
+initToday();
+</script>
+</body>
+</html>

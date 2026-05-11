@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — TrafficIND</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f1a;--bg2:#111827;--card:#161d2e;--card2:#1e2740;--border:#263354;
+  --gold:#e8a427;--gold2:#f5c060;--gold-dim:rgba(232,164,39,.12);
+  --red:#ef4444;--red2:#ef4444;--red-dim:rgba(239,68,68,.12);
+  --green:#22c55e;--blue:#3d8fdd;
+  --text:#e8edf8;--text2:#8fa3c4;--text3:#6b8ab0;
+  --font:'DM Sans',sans-serif;--font-head:'DM Serif Display',serif;
+  --shadow:0 4px 24px rgba(0,0,0,.45);
+}
+.light{
+  --bg:#f4f6fb;--bg2:#e8edf5;--card:#ffffff;--card2:#f0f4f9;--border:#c8d5e8;
+  --gold:#b8720e;--gold2:#8f5509;--gold-dim:rgba(184,114,14,.1);
+  --red:#ef4444;--red2:#ef4444;--red-dim:rgba(239,68,68,.1);
+  --green:#22c55e;--blue:#1d4ed8;
+  --text:#0d1b2e;--text2:#2d4a6a;--text3:#4a6585;
+  --shadow:0 4px 24px rgba(0,0,0,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;transition:background .3s,color .3s;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:100;}
+.topbar-logo{font-family:var(--font-head);font-size:20px;font-weight:700;color:var(--gold);letter-spacing:2px;}
+.topbar-logo small{color:var(--text3);font-size:10px;display:block;letter-spacing:1px;font-weight:400;font-family:var(--font);text-transform:uppercase;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.admin-badge{background:rgba(61,143,221,.12);color:var(--blue);border:1px solid rgba(61,143,221,.25);border-radius:14px;padding:3px 10px;font-size:11px;font-weight:600;}
+.top-link{background:none;border:1px solid var(--border);color:var(--text2);padding:5px 12px;border-radius:7px;cursor:pointer;font-family:var(--font);font-size:11px;text-decoration:none;transition:.2s;}
+.top-link:hover{border-color:var(--gold);color:var(--gold);}
+.top-link.danger:hover{border-color:var(--red);color:var(--red);}
+#mode-btn{background:none;border:1px solid var(--border);border-radius:16px;padding:4px 12px;cursor:pointer;font-size:12px;font-family:var(--font);transition:.2s;color:var(--text2);}
+#mode-btn:hover{border-color:var(--gold);color:var(--gold);}
+.main{max-width:1100px;margin:0 auto;padding:28px 20px;}
+.page-title{font-family:var(--font-head);font-size:26px;font-weight:700;letter-spacing:1px;color:var(--gold);margin-bottom:4px;}
+.page-sub{font-size:12px;color:var(--text2);margin-bottom:24px;}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:26px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.stat-val{font-family:var(--font-head);font-size:30px;font-weight:700;color:var(--gold);}
+.stat-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-top:3px;}
+.filter-bar{display:flex;gap:9px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
+.filter-lbl{font-size:11px;color:var(--text2);}
+.fsel{background:var(--card);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:11px;padding:6px 9px;border-radius:7px;cursor:pointer;outline:none;transition:border .2s;}
+.fsel:focus{border-color:var(--gold);}
+.search-fb{background:var(--card);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:12px;padding:6px 11px;border-radius:7px;outline:none;width:210px;transition:border .2s;}
+.search-fb:focus{border-color:var(--gold);}
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.fb-table{width:100%;border-collapse:collapse;}
+.fb-table th{background:var(--card2);padding:11px 14px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;text-align:left;border-bottom:1px solid var(--border);font-weight:700;}
+.fb-table td{padding:12px 14px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:top;}
+.fb-table tr:last-child td{border-bottom:none;}
+.fb-table tr:hover td{background:var(--card2);}
+.city-pill{display:inline-block;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(232,164,39,.28);border-radius:14px;padding:2px 9px;font-size:10px;font-weight:700;}
+.road-text{font-weight:700;color:var(--text);margin-bottom:2px;}
+.fb-body-text{color:var(--text2);line-height:1.4;max-width:360px;}
+.stars{color:var(--gold);font-size:13px;}
+.no-star{color:var(--text3);font-size:11px;}
+.time-text{color:var(--text3);font-size:11px;white-space:nowrap;}
+.id-num{color:var(--text3);font-weight:700;font-size:13px;}
+.empty-state{padding:50px;text-align:center;color:var(--text3);}
+.empty-text{font-size:14px;margin-top:8px;}
+.del-btn{background:none;border:1px solid var(--border);color:var(--text3);padding:3px 9px;border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--font);transition:.2s;}
+.del-btn:hover{border-color:var(--red);color:var(--red);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-logo">TrafficIND <small>Admin Panel</small></div>
+  <div class="topbar-right">
+    <span class="admin-badge">Administrator</span>
+    <a class="top-link" href="/">Back to Dashboard</a>
+    <button id="mode-btn" onclick="toggleMode()">Dark</button>
+    <a class="top-link danger" href="/admin/logout">Logout</a>
+  </div>
+</div>
+<div class="main">
+  <div class="page-title">Feedback Management</div>
+  <div class="page-sub">All user-submitted road feedback stored in database</div>
+  {% set total = feedbacks|length %}
+  {% set rated = feedbacks|selectattr('rating')|list|length %}
+  {% set cities = feedbacks|map(attribute='city')|list|unique|list %}
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val">{{ total }}</div><div class="stat-lbl">Total Entries</div></div>
+    <div class="stat-card"><div class="stat-val">{{ rated }}</div><div class="stat-lbl">With Star Ratings</div></div>
+    <div class="stat-card"><div class="stat-val">{{ cities|length }}</div><div class="stat-lbl">Cities Covered</div></div>
+    <div class="stat-card"><div class="stat-val">{{ feedbacks[0].created_at.split(' ')[0] if feedbacks else '—' }}</div><div class="stat-lbl">Latest Entry</div></div>
+  </div>
+  <div class="filter-bar">
+    <span class="filter-lbl">Filter:</span>
+    <input class="search-fb" id="search-fb" placeholder="Search road or text..." oninput="filterTable()">
+    <select class="fsel" id="filter-city" onchange="filterTable()">
+      <option value="">All Cities</option>
+      <option>Bangalore</option><option>Chennai</option>
+      <option>Delhi</option><option>Kolkata</option><option>Mumbai</option>
+    </select>
+    <select class="fsel" id="filter-rating" onchange="filterTable()">
+      <option value="">All Ratings</option>
+      <option value="5">5 stars</option><option value="4">4 stars</option>
+      <option value="3">3 stars</option><option value="2">2 stars</option>
+      <option value="1">1 star</option><option value="0">No rating</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    {% if feedbacks %}
+    <table class="fb-table" id="fb-table">
+      <thead>
+        <tr><th>#</th><th>City</th><th>Road and Feedback</th><th>Rating</th><th>Date and Time</th><th>Action</th></tr>
+      </thead>
+      <tbody id="fb-body">
+        {% for f in feedbacks %}
+        <tr data-city="{{ f.city }}" data-rating="{{ f.rating or 0 }}" data-text="{{ (f.text or '')|lower }}" data-road="{{ (f.road or '')|lower }}">
+          <td class="id-num">{{ f.id }}</td>
+          <td><span class="city-pill">{{ f.city }}</span></td>
+          <td>
+            <div class="road-text">{{ f.road }}</div>
+            <div class="fb-body-text">{{ f.text }}</div>
+          </td>
+          <td>
+            {% if f.rating %}
+              <div class="stars">{{ '★' * (f.rating|int) }}{{ '☆' * (5 - f.rating|int) }}</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:1px;">{{ f.rating }}/5</div>
+            {% else %}
+              <span class="no-star">No rating</span>
+            {% endif %}
+          </td>
+          <td><span class="time-text">{{ f.created_at }}</span></td>
+          <td>
+            <form method="POST" action="/admin/delete/{{ f.id }}" onsubmit="return confirm('Delete this feedback entry?')">
+              <button class="del-btn" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <div style="font-size:40px;">&#128172;</div>
+      <div class="empty-text">No feedback submitted yet.</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px;">Entries submitted from the dashboard will appear here.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<script>
+// Apply saved theme immediately to avoid flash
+let dark = localStorage.getItem('trafficind-theme') === 'dark';
+if (!dark) document.body.classList.add('light');
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('mode-btn').textContent = dark ? 'Light' : 'Dark';
+});
+function toggleMode() {
+  dark = !dark;
+  document.body.classList.toggle('light', !dark);
+  document.getElementById('mode-btn').textContent = dark ? 'Light' : 'Dark';
+  localStorage.setItem('trafficind-theme', dark ? 'dark' : 'light');
+}
+function filterTable(){
+  const q=document.getElementById('search-fb').value.toLowerCase();
+  const city=document.getElementById('filter-city').value;
+  const rating=document.getElementById('filter-rating').value;
+  document.querySelectorAll('#fb-body tr').forEach(row=>{
+    const rc=row.dataset.city,rr=String(row.dataset.rating),txt=row.dataset.text,rd=row.dataset.road;
+    let show=true;
+    if(city&&rc!==city)show=false;
+    if(rating!==''&&rr!==rating)show=false;
+    if(q&&!txt.includes(q)&&!rd.includes(q))show=false;
+    row.style.display=show?'':'none';
+  });
+}
+</script>
+</body>
+</html>
